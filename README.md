@@ -55,7 +55,14 @@ python experiments/04_analyze_attributes.py path/to/img.jpg
 python experiments/05_benchmark_models.py data/raw/pairs.csv \
     --models Facenet512 ArcFace SFace \
     --detectors retinaface opencv yolov8
+
+# 6. Check whether faces look live or like a printed-photo/screen-replay spoof
+python experiments/06_check_liveness.py path/to/img.jpg
 ```
+
+Pass `--anti-spoofing` to scripts 1 and 3 to reject spoofed faces (raises/handles
+`SpoofDetected` instead of comparing a fake). Script 6 always runs the spoof
+check and reports every face's `is_real`/score rather than aborting on one.
 
 Default model/detector/metric live in [src/fr_deepface/config.py](src/fr_deepface/config.py)
 — edit there to change the defaults every script uses, or pass `--model`/`--detector`

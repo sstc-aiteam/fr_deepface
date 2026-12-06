@@ -30,8 +30,13 @@ def verify(
     model_name: str = config.MODEL_NAME,
     detector_backend: str = config.DETECTOR_BACKEND,
     distance_metric: str = config.DISTANCE_METRIC,
+    anti_spoofing: bool = config.ANTI_SPOOFING,
 ) -> TimedResult:
-    """Compare two face images and report whether they're the same identity."""
+    """Compare two face images and report whether they're the same identity.
+
+    Raises deepface.modules.exceptions.SpoofDetected if anti_spoofing is True and
+    either image looks like a printed photo/screen replay rather than a live face.
+    """
     return _timed(
         DeepFace.verify,
         img1_path=str(img1),
@@ -40,6 +45,7 @@ def verify(
         detector_backend=detector_backend,
         distance_metric=distance_metric,
         enforce_detection=config.ENFORCE_DETECTION,
+        anti_spoofing=anti_spoofing,
     )
 
 
@@ -47,14 +53,16 @@ def represent(
     img: Union[str, Path],
     model_name: str = config.MODEL_NAME,
     detector_backend: str = config.DETECTOR_BACKEND,
+    anti_spoofing: bool = config.ANTI_SPOOFING,
 ) -> TimedResult:
-    """Extract the face embedding(s) for an image."""
+    """Extract the face embedding(s) for an image. Raises SpoofDetected; see verify()."""
     return _timed(
         DeepFace.represent,
         img_path=str(img),
         model_name=model_name,
         detector_backend=detector_backend,
         enforce_detection=config.ENFORCE_DETECTION,
+        anti_spoofing=anti_spoofing,
     )
 
 
@@ -64,8 +72,13 @@ def find(
     model_name: str = config.MODEL_NAME,
     detector_backend: str = config.DETECTOR_BACKEND,
     distance_metric: str = config.DISTANCE_METRIC,
+    anti_spoofing: bool = config.ANTI_SPOOFING,
 ) -> TimedResult:
-    """Search a face database (one folder per identity) for the closest match(es)."""
+    """Search a face database (one folder per identity) for the closest match(es).
+
+    Raises SpoofDetected on the query image; see verify(). Database images are
+    not spoof-checked (anti_spoofing only applies to the incoming query).
+    """
     return _timed(
         DeepFace.find,
         img_path=str(img),
@@ -74,6 +87,7 @@ def find(
         detector_backend=detector_backend,
         distance_metric=distance_metric,
         enforce_detection=config.ENFORCE_DETECTION,
+        anti_spoofing=anti_spoofing,
     )
 
 
@@ -81,25 +95,35 @@ def analyze(
     img: Union[str, Path],
     actions: tuple = ("age", "gender", "emotion", "race"),
     detector_backend: str = config.DETECTOR_BACKEND,
+    anti_spoofing: bool = config.ANTI_SPOOFING,
 ) -> TimedResult:
-    """Predict demographic/attribute data for each detected face."""
+    """Predict demographic/attribute data for each detected face. Raises SpoofDetected; see verify()."""
     return _timed(
         DeepFace.analyze,
         img_path=str(img),
         actions=list(actions),
         detector_backend=detector_backend,
         enforce_detection=config.ENFORCE_DETECTION,
+        anti_spoofing=anti_spoofing,
     )
 
 
 def extract_faces(
     img: Union[str, Path],
     detector_backend: str = config.DETECTOR_BACKEND,
+    anti_spoofing: bool = config.ANTI_SPOOFING,
 ) -> TimedResult:
-    """Detect and crop/align faces from an image."""
+    """Detect and crop/align faces from an image.
+
+    Unlike the other wrappers, this does NOT raise on a spoof - each face dict in
+    the result instead gets 'is_real' (bool) and 'antispoof_score' (float) keys
+    when anti_spoofing is True, so you can inspect every face rather than abort
+    on the first fake one.
+    """
     return _timed(
         DeepFace.extract_faces,
         img_path=str(img),
         detector_backend=detector_backend,
         enforce_detection=config.ENFORCE_DETECTION,
+        anti_spoofing=anti_spoofing,
     )

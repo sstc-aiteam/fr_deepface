@@ -22,5 +22,10 @@ DISTANCE_METRIC = "cosine"
 # Set True for sanity checks on synthetic/no-face images; False for real experiments.
 ENFORCE_DETECTION = True
 
+# Liveness check (printed photo / screen replay detection) via DeepFace's Fasnet model.
+# verify()/represent()/find()/analyze() raise SpoofDetected when a fake is caught;
+# extract_faces() instead returns is_real/antispoof_score per face.
+ANTI_SPOOFING = False
+
 for _d in (DATA_DIR, DB_DIR, RAW_DIR, OUTPUTS_DIR):
     _d.mkdir(parents=True, exist_ok=True)

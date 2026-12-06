@@ -10,6 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from deepface.modules.exceptions import SpoofDetected  # noqa: E402
+
 from fr_deepface import config, pipeline  # noqa: E402
 
 
@@ -18,9 +20,15 @@ def main() -> None:
     parser.add_argument("query_img")
     parser.add_argument("--db", default=str(config.DB_DIR))
     parser.add_argument("--top-k", type=int, default=3)
+    parser.add_argument("--anti-spoofing", action="store_true", default=config.ANTI_SPOOFING,
+                         help="reject the query image if it looks like a printed-photo/screen-replay spoof")
     args = parser.parse_args()
 
-    timed = pipeline.find(args.query_img, db_path=args.db)
+    try:
+        timed = pipeline.find(args.query_img, db_path=args.db, anti_spoofing=args.anti_spoofing)
+    except SpoofDetected as exc:
+        print(f"SPOOF DETECTED: {exc}")
+        return
     matches_df = timed.result[0]  # one DataFrame per detected face in the query image
 
     if matches_df.empty:

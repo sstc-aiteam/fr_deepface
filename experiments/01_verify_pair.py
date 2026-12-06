@@ -11,6 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from deepface.modules.exceptions import SpoofDetected  # noqa: E402
+
 from fr_deepface import config, pipeline  # noqa: E402
 
 
@@ -21,11 +23,18 @@ def main() -> None:
     parser.add_argument("--model", default=config.MODEL_NAME)
     parser.add_argument("--detector", default=config.DETECTOR_BACKEND)
     parser.add_argument("--metric", default=config.DISTANCE_METRIC)
+    parser.add_argument("--anti-spoofing", action="store_true", default=config.ANTI_SPOOFING,
+                         help="reject printed-photo/screen-replay spoofs instead of comparing them")
     args = parser.parse_args()
 
-    timed = pipeline.verify(
-        args.img1, args.img2, model_name=args.model, detector_backend=args.detector, distance_metric=args.metric
-    )
+    try:
+        timed = pipeline.verify(
+            args.img1, args.img2, model_name=args.model, detector_backend=args.detector,
+            distance_metric=args.metric, anti_spoofing=args.anti_spoofing,
+        )
+    except SpoofDetected as exc:
+        print(f"SPOOF DETECTED: {exc}")
+        return
     result = timed.result
     print(json.dumps(result, indent=2, default=str))
     verdict = "SAME person" if result["verified"] else "DIFFERENT people"
