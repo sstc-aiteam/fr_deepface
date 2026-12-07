@@ -58,11 +58,34 @@ python experiments/05_benchmark_models.py data/raw/pairs.csv \
 
 # 6. Check whether faces look live or like a printed-photo/screen-replay spoof
 python experiments/06_check_liveness.py path/to/img.jpg
+
+# 7. Download the LFW face-verification benchmark (6000 pairs, 10 folds) into
+#    data/raw/lfw/ + data/raw/lfw_pairs.csv, then score it with script 5
+python experiments/07_download_lfw.py
+python experiments/05_benchmark_models.py data/raw/lfw_pairs.csv \
+    --models Facenet512 --detectors opencv
 ```
 
 Pass `--anti-spoofing` to scripts 1 and 3 to reject spoofed faces (raises/handles
 `SpoofDetected` instead of comparing a fake). Script 6 always runs the spoof
 check and reports every face's `is_real`/score rather than aborting on one.
+
+### Testing anti-spoofing
+
+Manually, with a real photo (should report REAL / pass through unflagged):
+```bash
+python experiments/06_check_liveness.py data/db/person_01/img1.jpg
+python experiments/01_verify_pair.py data/db/person_01/img1.jpg data/db/person_01/img2.jpg --anti-spoofing
+```
+
+There's no actual printed-photo/screen-replay image in this repo to trigger a
+real positive, so `tests/test_anti_spoofing.py` mocks the Fasnet model's verdict
+(`deepface.models.spoofing.pytorch.FasNet.Fasnet.analyze`) to simulate a spoof —
+the same technique DeepFace's own test suite uses. This caught a real bug:
+`DeepFace.verify()` re-raises a caught spoof as a plain `ValueError` (with
+`SpoofDetected` chained as `__cause__`) instead of letting `SpoofDetected`
+propagate directly like `represent()`/`find()`/`analyze()` do — `pipeline.verify()`
+unwraps that so every wrapper here raises the same `SpoofDetected` type.
 
 Default model/detector/metric live in [src/fr_deepface/config.py](src/fr_deepface/config.py)
 — edit there to change the defaults every script uses, or pass `--model`/`--detector`
@@ -76,3 +99,7 @@ flags where a script supports them.
   delete it (or the folder) after adding/removing identities to force a rebuild.
 - Run `pytest` for smoke tests; face-detection tests auto-skip until you add
   sample images.
+- `retinaface` (the project default detector) is accurate but slow on CPU
+  (~2s/image) — fine for the small `data/db/` set, too slow for the 6000-pair
+  LFW benchmark (would take hours). Use a lighter detector like `opencv` or
+  `yunet` for large batches; pass `--detectors` to override the default.

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Union
 
 from deepface import DeepFace
+from deepface.modules.exceptions import SpoofDetected
 
 from fr_deepface import config
 
@@ -36,17 +37,27 @@ def verify(
 
     Raises deepface.modules.exceptions.SpoofDetected if anti_spoofing is True and
     either image looks like a printed photo/screen replay rather than a live face.
+
+    DeepFace.verify() itself re-raises a caught spoof as a plain ValueError
+    (SpoofDetected chained as __cause__) rather than letting it propagate
+    directly, unlike represent()/find()/analyze(). We unwrap that here so every
+    wrapper in this module raises the same SpoofDetected type for callers.
     """
-    return _timed(
-        DeepFace.verify,
-        img1_path=str(img1),
-        img2_path=str(img2),
-        model_name=model_name,
-        detector_backend=detector_backend,
-        distance_metric=distance_metric,
-        enforce_detection=config.ENFORCE_DETECTION,
-        anti_spoofing=anti_spoofing,
-    )
+    try:
+        return _timed(
+            DeepFace.verify,
+            img1_path=str(img1),
+            img2_path=str(img2),
+            model_name=model_name,
+            detector_backend=detector_backend,
+            distance_metric=distance_metric,
+            enforce_detection=config.ENFORCE_DETECTION,
+            anti_spoofing=anti_spoofing,
+        )
+    except ValueError as err:
+        if isinstance(err.__cause__, SpoofDetected):
+            raise err.__cause__ from err
+        raise
 
 
 def represent(
